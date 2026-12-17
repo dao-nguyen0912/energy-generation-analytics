@@ -11,7 +11,7 @@
 header{background:#14243a;color:white;padding:25px max(20px,calc((100% - 1200px)/2))}header h1{margin:0;font-size:26px}header p{margin:5px 0 0;color:#d0d9e7}
 main{max-width:1200px;margin:22px auto;padding:0 18px}.toolbar,.card,.metric{background:var(--card);border:1px solid var(--line);border-radius:13px}
 .toolbar{padding:14px;display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-bottom:16px}.field{display:flex;flex-direction:column;gap:4px}.field label{font-size:12px;color:var(--muted)}input,select,button{font:inherit;border:1px solid #d5dbe5;border-radius:8px;padding:8px 10px;background:white;color:var(--ink)}button{cursor:pointer}button.active{background:#e8f0fc;border-color:#8aaddc}
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.metric{padding:15px}.metric small{display:block;color:var(--muted)}.metric strong{display:block;font-size:25px;margin-top:3px}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}.tab{padding:8px 13px}.card{padding:16px;margin-bottom:16px}.card h2{font-size:17px;margin:0 0 12px}.chart{width:100%;min-height:360px}.muted{color:var(--muted);font-size:13px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);white-space:nowrap}th{background:#f8f9fc}.status{padding:10px 12px;border-radius:8px;background:#edf5ff;color:#214f82;margin-bottom:14px}.hidden{display:none}.error{background:#fff0f0;color:#8e2525;padding:12px;border-radius:8px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.metric{padding:15px}.metric small{display:block;color:var(--muted)}.metric strong{display:block;font-size:25px;margin-top:3px}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}.tab{padding:8px 13px}.card{padding:16px;margin-bottom:16px}.card h2{font-size:17px;margin:0 0 12px}.chart{width:100%;min-height:360px}.muted{color:var(--muted);font-size:13px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);white-space:nowrap}th{background:#f8f9fc}.status{padding:10px 12px;border-radius:8px;background:#edf5ff;color:#214f82;margin-bottom:14px}.hidden{display:none}.error{background:#fff0f0;color:#8e2525;padding:12px;border-radius:8px}.quality-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}.quality-metric{background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px}.quality-metric small{display:block;color:var(--muted)}.quality-metric strong{display:block;font-size:22px;margin-top:3px}.quality-note{font-size:13px;color:var(--muted);margin:7px 0 0}@media(max-width:750px){.quality-metrics{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:750px){.metrics{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}header h1{font-size:22px}.chart{min-height:310px}}
 </style>
 </head>
@@ -47,10 +47,21 @@ main{max-width:1200px;margin:22px auto;padding:0 18px}.toolbar,.card,.metric{bac
  <div class="card"><h2>Average generation by weekday</h2><div id="weekday" class="chart"></div></div>
 </section>
 <section id="quality" class="tabcontent hidden">
- <div class="status">Validation rule: missing runs of 1–4 consecutive 15-minute rows are eligible for imputation; runs longer than 4 rows are retained. The 01:00–01:45 missing interval on the last Sunday in March is classified separately as a DST exception.</div>
- <div class="card"><h2>Data quality summary</h2><div id="qualityTable" class="tablewrap"></div></div>
- <div class="card"><h2>Missing observations by category</h2><div id="qualityChart" class="chart"></div></div>
- <div class="card"><h2>Monthly data completeness</h2><div id="completeness" class="chart"></div></div>
+ <div class="status">Validation rules: missing runs of 1–4 consecutive 15-minute observations are eligible for imputation; runs longer than 4 are retained as missing. The 01:00–01:45 interval on the last Sunday in March is classified separately as a daylight-saving-time (DST) exception. Imputation flags are audited independently from currently missing values.</div>
+ <div class="quality-metrics">
+  <div class="quality-metric"><small>Flagged imputed observations</small><strong id="qFlagged">—</strong></div>
+  <div class="quality-metric"><small>Unfilled eligible observations</small><strong id="qEligible">—</strong></div>
+  <div class="quality-metric"><small>Long-gap missing observations</small><strong id="qLong">—</strong></div>
+  <div class="quality-metric"><small>DST exception observations</small><strong id="qDst">—</strong></div>
+ </div>
+ <div class="card"><h2>Data quality summary by series</h2><div id="qualityTable" class="tablewrap"></div><p class="quality-note">A flagged imputed observation is expected to contain a numeric value. A flag paired with a missing value is a validation issue.</p></div>
+ <div class="grid2">
+  <div class="card"><h2>Missing observations by category</h2><div id="qualityChart" class="chart"></div></div>
+  <div class="card"><h2>Monthly data completeness</h2><div id="completeness" class="chart"></div></div>
+ </div>
+ <div class="card"><h2>Missing observations by month and hour</h2><div class="field" style="max-width:280px;margin-bottom:10px"><label for="heatSeries">Series</label><select id="heatSeries"><option>Total generation</option><option>Actual wind</option><option>Wind forecast</option></select></div><div id="missingHeatmap" class="chart"></div><p class="quality-note">Counts are based on missing values present as rows in the source CSV; timestamps absent entirely from a file are reported separately below.</p></div>
+ <div class="card"><h2>Imputation flag audit</h2><div id="flagAudit" class="tablewrap"></div><p class="quality-note">These rows are the observations explicitly marked as imputed in the CSV flags.</p></div>
+ <div class="card"><h2>Timestamp alignment between files</h2><div id="alignmentTable" class="tablewrap"></div></div>
  <div class="card"><h2>Missing-run details</h2><div class="field" style="max-width:280px;margin-bottom:10px"><label for="qualitySeries">Series</label><select id="qualitySeries"><option>Total generation</option><option>Actual wind</option><option>Wind forecast</option></select></div><div id="runsTable" class="tablewrap"></div></div>
 </section>
 <footer class="muted" style="padding:8px 2px 25px">All statistics are computed in your browser from the CSV files in this repository. Missing values are excluded from averages, not treated as zero.</footer>
@@ -63,13 +74,14 @@ function parseBool(v){return String(v).toLowerCase()==='true'||v===1||v==='1'}
 function parseTime(v){
  if(v===null||v===undefined||String(v).trim()==='')return null;
  const raw=String(v).trim();
- // Source CSV timestamps are naive strings such as "2023-11-15 00:00:00".
- // Inspect only the time portion for a timezone suffix; the date's "-15"
- // must never be mistaken for a UTC offset.
- const normalized=raw.includes('T')?raw:raw.replace(' ','T');
- const timePart=normalized.includes('T')?normalized.slice(normalized.indexOf('T')+1):'';
- const hasTimezone=/Z$|[+-]\d{2}:?\d{2}$/i.test(timePart);
- const d=new Date(hasTimezone?normalized:normalized+'Z');
+ const m=raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?)?(Z|[+-]\d{2}:?\d{2})?$/i);
+ if(!m){const fallback=new Date(raw);return Number.isNaN(fallback.getTime())?null:fallback;}
+ const year=Number(m[1]),month=Number(m[2])-1,day=Number(m[3]);
+ const hour=Number(m[4]||0),minute=Number(m[5]||0),second=Number(m[6]||0),millisecond=Number(('0.'+(m[7]||'0'))*1000);
+ const zone=m[8];
+ let d;
+ if(zone){const iso=raw.replace(' ','T');d=new Date(iso.length===16?iso+':00':iso);}
+ else d=new Date(Date.UTC(year,month,day,hour,minute,second,millisecond));
  return Number.isNaN(d.getTime())?null:d;
 }
 function mean(a){const v=a.filter(Number.isFinite);return v.length?v.reduce((s,x)=>s+x,0)/v.length:NaN}
@@ -96,12 +108,81 @@ function renderAll(){
  const weekdays=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];const wd=weekdays.map((n,i)=>filtered.filter(r=>r.date.getUTCDay()===i));plot('weekday',[{x:weekdays,y:wd.map(a=>mean(a.map(r=>r.g))),name:'Total generation',type:'bar'},{x:weekdays,y:wd.map(a=>mean(a.map(r=>r.a))),name:'Actual wind',mode:'lines+markers'}],{yaxis:{title:'Mean MW'}});
  renderQuality();
 }
-function renderQuality(){const specs=[['Total generation',gen,'g','gi'],['Actual wind',wind,'a','ai'],['Wind forecast',wind,'f','fi']];let quality=[],cats=[];const runsMap={};
- specs.forEach(([name,rows,key,flag])=>{const miss=rows.filter(r=>!Number.isFinite(r[key]));const runs=makeRuns(rows,key);const dst=miss.filter(r=>isDst(r.date));const dstSet=new Set(dst.map(r=>r.t));const short=runs.filter(run=>run.length<=4).flat();const long=runs.filter(run=>run.length>4).flat();const shortOrd=short.filter(r=>!dstSet.has(r.t));const longOrd=long.filter(r=>!dstSet.has(r.t));const flagged=rows.filter(r=>r[flag]);quality.push([name,rows.length.toLocaleString(),miss.length.toLocaleString(),(miss.length/rows.length*100).toFixed(3)+'%',flagged.length.toLocaleString(),runs.length,shortOrd.length,longOrd.length,dst.length]);cats.push({name,long:longOrd.length,short:shortOrd.length,dst:dst.length});runsMap[name]=runs.map(run=>({start:run[0].date.toISOString().replace('T',' ').slice(0,16),end:run[run.length-1].date.toISOString().replace('T',' ').slice(0,16),rows:run.length,hours:(run.length*.25).toFixed(2),type:run.every(r=>isDst(r.date))?'DST exception':run.length<=4?'Short gap (≤4)':'Long gap (>4)'}));});
- $('qualityTable').innerHTML=htmlTable(['Series','Rows','Missing','Missing %','Imputation flags','Runs','Short-gap rows¹','Long-gap rows','DST rows'],quality);
- plot('qualityChart',[{x:cats.map(x=>x.name),y:cats.map(x=>x.long),name:'Long gaps retained',type:'bar'},{x:cats.map(x=>x.name),y:cats.map(x=>x.short),name:'Short gaps (non-DST)',type:'bar'},{x:cats.map(x=>x.name),y:cats.map(x=>x.dst),name:'DST exceptions',type:'bar'}],{barmode:'stack',yaxis:{title:'Missing 15-minute rows'}});
- const monthly={};specs.forEach(([name,rows,key])=>{const bucket={};rows.forEach(r=>{const k=monthKey(r.date);(bucket[k]??={n:0,ok:0});bucket[k].n++;if(Number.isFinite(r[key]))bucket[k].ok++});Object.entries(bucket).forEach(([k,v])=>(monthly[name]??=[]).push({x:k,y:v.ok/v.n*100}))});plot('completeness',Object.entries(monthly).map(([name,d])=>({x:d.map(x=>x.x),y:d.map(x=>x.y),name,mode:'lines+markers'})),{yaxis:{title:'Available observations (%)',range:[0,100]}});
- function renderRuns(){const name=$('qualitySeries').value;const r=runsMap[name]||[];$('runsTable').innerHTML=htmlTable(['Start (UTC)','End (UTC)','Rows','Duration (h)','Classification'],r.map(x=>[x.start,x.end,x.rows,x.hours,x.type]));}$('qualitySeries').onchange=renderRuns;renderRuns();
+function renderQuality(){
+ const specs=[
+  {name:'Total generation',rows:gen,key:'g',flag:'gi'},
+  {name:'Actual wind',rows:wind,key:'a',flag:'ai'},
+  {name:'Wind forecast',rows:wind,key:'f',flag:'fi'}
+ ];
+ const runsMap={}, summaries=[], categories=[], allFlags=[];
+ let totalFlags=0,totalEligible=0,totalLong=0,totalDst=0;
+ specs.forEach(spec=>{
+  const {name,rows,key,flag}=spec;
+  const missing=rows.filter(r=>!Number.isFinite(r[key]));
+  const runs=makeRuns(rows,key);
+  const dstRows=missing.filter(r=>isDst(r.date));
+  const dstSet=new Set(dstRows.map(r=>r.t));
+  const shortRuns=runs.filter(run=>run.length<=4);
+  const longRuns=runs.filter(run=>run.length>4);
+  const eligibleRows=shortRuns.flat().filter(r=>!dstSet.has(r.t));
+  const longRows=longRuns.flat().filter(r=>!dstSet.has(r.t));
+  const flagged=rows.filter(r=>r[flag]);
+  const flaggedMissing=flagged.filter(r=>!Number.isFinite(r[key]));
+  const flaggedWithValue=flagged.filter(r=>Number.isFinite(r[key]));
+  totalFlags+=flagged.length;totalEligible+=eligibleRows.length;totalLong+=longRows.length;totalDst+=dstRows.length;
+  summaries.push([
+   name,rows.length.toLocaleString(),missing.length.toLocaleString(),(missing.length/rows.length*100).toFixed(3)+'%',
+   flagged.length.toLocaleString(),flaggedWithValue.length.toLocaleString(),flaggedMissing.length.toLocaleString(),
+   runs.length,eligibleRows.length.toLocaleString(),longRows.length.toLocaleString(),dstRows.length.toLocaleString()
+  ]);
+  categories.push({name,eligible:eligibleRows.length,long:longRows.length,dst:dstRows.length});
+  flagged.forEach(r=>allFlags.push([name,r.date.toISOString().replace('T',' ').slice(0,19),Number.isFinite(r[key])?num(r[key]):'MISSING',Number.isFinite(r[key])?'Value present':'FLAG / MISSING CONFLICT']));
+  runsMap[name]=runs.map(run=>({
+   start:run[0].date.toISOString().replace('T',' ').slice(0,16),
+   end:run[run.length-1].date.toISOString().replace('T',' ').slice(0,16),
+   rows:run.length,hours:(run.length*.25).toFixed(2),
+   type:run.every(r=>isDst(r.date))?'DST exception':run.length<=4?'Eligible short gap (≤4)':'Long gap (>4)'
+  }));
+ });
+ $('qFlagged').textContent=totalFlags.toLocaleString();
+ $('qEligible').textContent=totalEligible.toLocaleString();
+ $('qLong').textContent=totalLong.toLocaleString();
+ $('qDst').textContent=totalDst.toLocaleString();
+ $('qualityTable').innerHTML=htmlTable(['Series','Rows','Missing','Missing %','Flags','Flag + value','Flag + missing','Missing runs','Eligible rows¹','Long-gap rows','DST rows'],summaries);
+ plot('qualityChart',[
+  {x:categories.map(x=>x.name),y:categories.map(x=>x.eligible),name:'Eligible short gaps (non-DST)',type:'bar'},
+  {x:categories.map(x=>x.name),y:categories.map(x=>x.long),name:'Long gaps retained',type:'bar'},
+  {x:categories.map(x=>x.name),y:categories.map(x=>x.dst),name:'DST exceptions',type:'bar'}
+ ],{barmode:'stack',yaxis:{title:'Missing 15-minute observations'}});
+ const monthly={};
+ specs.forEach(({name,rows,key})=>{
+  const bucket={};
+  rows.forEach(r=>{const k=monthKey(r.date);(bucket[k]??={n:0,ok:0});bucket[k].n++;if(Number.isFinite(r[key]))bucket[k].ok++;});
+  monthly[name]=Object.entries(bucket).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>({x:k,y:v.ok/v.n*100}));
+ });
+ plot('completeness',Object.entries(monthly).map(([name,d])=>({x:d.map(x=>x.x),y:d.map(x=>x.y),name,mode:'lines+markers'})),{yaxis:{title:'Available observations (%)',range:[0,100]}});
+ function renderHeat(){
+  const name=$('heatSeries').value, spec=specs.find(s=>s.name===name), grid={}, months=[...new Set(spec.rows.map(r=>monthKey(r.date)))].sort();
+  months.forEach(m=>grid[m]=Array(24).fill(0));
+  spec.rows.forEach(r=>{if(!Number.isFinite(r[spec.key]))grid[monthKey(r.date)][r.date.getUTCHours()]++;});
+  plot('missingHeatmap',[{type:'heatmap',x:Array.from({length:24},(_,h)=>String(h).padStart(2,'0')+':00'),y:months,z:months.map(m=>grid[m]),colorscale:'YlOrRd',colorbar:{title:'Missing rows'},hovertemplate:'Month %{y}<br>Hour %{x}<br>Missing: %{z}<extra></extra>'}],{margin:{l:85,r:20,t:20,b:55},xaxis:{title:'Hour (UTC)'},yaxis:{title:'Month',autorange:'reversed'}});
+ }
+ $('heatSeries').onchange=renderHeat;renderHeat();
+ $('flagAudit').innerHTML=allFlags.length?htmlTable(['Series','Timestamp (UTC-naive)','Value (MW)','Audit'],allFlags):'<p>No observations are flagged as imputed.</p>';
+ const genTimes=new Set(gen.map(r=>r.t)),windTimes=new Set(wind.map(r=>r.t));
+ const onlyWind=[...windTimes].filter(t=>!genTimes.has(t)).sort((a,b)=>a-b);
+ const onlyGen=[...genTimes].filter(t=>!windTimes.has(t)).sort((a,b)=>a-b);
+ const duplicateGen=gen.length-genTimes.size,duplicateWind=wind.length-windTimes.size;
+ const fmtTimes=arr=>arr.slice(0,12).map(t=>new Date(t).toISOString().replace('T',' ').slice(0,16)).join(', ')+(arr.length>12?' …':'');
+ $('alignmentTable').innerHTML=htmlTable(['Check','Result'],[
+  ['Generation timestamps',genTimes.size.toLocaleString()+' unique; '+duplicateGen+' duplicates'],
+  ['Wind timestamps',windTimes.size.toLocaleString()+' unique; '+duplicateWind+' duplicates'],
+  ['Timestamps in generation but not wind',onlyGen.length.toLocaleString()+(onlyGen.length?': '+fmtTimes(onlyGen):'')],
+  ['Timestamps in wind but not generation',onlyWind.length.toLocaleString()+(onlyWind.length?': '+fmtTimes(onlyWind):'')],
+  ['Common timestamps',([...genTimes].filter(t=>windTimes.has(t)).length).toLocaleString()]
+ ]);
+ function renderRuns(){const name=$('qualitySeries').value;const r=runsMap[name]||[];$('runsTable').innerHTML=htmlTable(['Start (UTC)','End (UTC)','Rows','Duration (h)','Classification'],r.map(x=>[x.start,x.end,x.rows,x.hours,x.type]));}
+ $('qualitySeries').onchange=renderRuns;renderRuns();
 }
 async function load(){try{const [g,w]=await Promise.all([fetch(DATA.generation).then(r=>{if(!r.ok)throw Error('Could not load generation CSV');return r.text()}),fetch(DATA.wind).then(r=>{if(!r.ok)throw Error('Could not load wind CSV');return r.text()})]);const gp=Papa.parse(g,{header:true,dynamicTyping:true,skipEmptyLines:true}).data,wp=Papa.parse(w,{header:true,dynamicTyping:true,skipEmptyLines:true}).data;
  gen=gp.map(r=>{const timeValue=r['Unnamed: 0']??r['']??r[Object.keys(r)[0]];const date=parseTime(timeValue);return {t:date?date.getTime():null,date,g:Number.isFinite(r.actual_generation_mw)?r.actual_generation_mw:NaN,gi:parseBool(r.actual_generation_mw_was_imputed)}}).filter(r=>r.t!==null).sort((a,b)=>a.t-b.t);
